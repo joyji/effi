@@ -1,0 +1,14 @@
+--- #################### 注册中心 + 配置中心相关配置 ####################
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: nacos-0.nacos.middleware.svc.cluster.local:8848,nacos-1.nacos.middleware.svc.cluster.local:8848,nacos-2.nacos.middleware.svc.cluster.local:8848
+        #        namespace: e1db015a-bfab-433a-990b-6b2c9a1ea5a7
+        namespace: prod
+        group: DEFAULT_GROUP
+      config: # 【注册中心】配置项
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        namespace: ${spring.cloud.nacos.discovery.namespace} # 命名空间。这里使用 dev 开发环境
+        group: ${spring.cloud.nacos.discovery.group} # 使用的 Nacos 配置分组，默认为 DEFAULT_GROUPspring:
+        file-extension: yaml

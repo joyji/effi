@@ -1,0 +1,17 @@
+com\rosino\cm\effi\layer\controller\app\metric\MetricLoginController.class
+com\rosino\cm\effi\layer\controller\app\heima\ThankYouController.class
+com\rosino\cm\effi\layer\controller\app\wecom\WecomController.class
+com\rosino\cm\effi\layer\controller\app\wecom\DashboardController.class
+com\rosino\cm\effi\layer\controller\admin\CalendarBoardController.class
+com\rosino\cm\effi\layer\controller\admin\metric\MetricSchemeController.class
+com\rosino\cm\effi\layer\controller\app\EnumDictController.class
+com\rosino\cm\effi\layer\controller\admin\metric\MonthlyScoreTaskController.class
+com\rosino\cm\effi\layer\controller\admin\metric\MetricDefController.class
+com\rosino\cm\effi\layer\controller\app\RequirementDataBoardController.class
+com\rosino\cm\effi\layer\controller\app\heima\PageTrackController.class
+com\rosino\cm\effi\layer\controller\admin\UserAssessmentController.class
+com\rosino\cm\effi\layer\controller\admin\metric\MetricRoleController.class
+com\rosino\cm\effi\layer\controller\app\statistics\MonthController.class
+com\rosino\cm\effi\layer\controller\app\heima\HeimaDataImportController.class
+com\rosino\cm\effi\layer\controller\app\heima\HeimaController.class
+com\rosino\cm\effi\layer\controller\app\metric\MonthlyScoreH5Controller.class

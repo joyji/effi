@@ -1,0 +1,47 @@
+{
+  "groups": [
+    {
+      "name": "itsm.config",
+      "type": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    }
+  ],
+  "properties": [
+    {
+      "name": "itsm.config.api-request-detail-url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.api-request-history-url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.api-request-worklog-url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.api-requests-url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.authtoken",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.bug-category-names",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    },
+    {
+      "name": "itsm.config.input-data-param",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.client.itsm.config.ItsmConfig"
+    }
+  ],
+  "hints": []
+}

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.rosino</groupId>
+        <artifactId>cm-effi-layer</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>cm-effi-layer-client</artifactId>
+    <name>${project.artifactId}</name>
+    <description>
+        infra 模块 API，暴露给其它模块调用
+    </description>
+
+
+    <dependencies>
+        <!-- 这里主要是依赖外部的facade 是在调用外部接口之前之后做些通用处理 如异常捕获 日志打印等等 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>biz-mit-bus-facade</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>cm-effi-layer-common</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>cm-effi-layer-dal</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>biz-mit-system-facade</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>biz-mit-wecom-facade</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>biz-mit-infra-facade</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>alibaba-dingtalk-service-sdk</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.spholdingfl</groupId>
+            <artifactId>base-interface-facade</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.flcloud</groupId>
+                    <artifactId>flcloud-base</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.json</groupId>
+                    <artifactId>json</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.alibaba</groupId>
+                    <artifactId>fastjson</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>com.flcloud</groupId>
+            <artifactId>flcloud-common</artifactId>
+            <exclusions>
+
+                <exclusion>
+                    <groupId>org.springdoc</groupId>
+                    <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.springdoc</groupId>
+                    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-boot-starter</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+    </dependencies>
+
+</project>

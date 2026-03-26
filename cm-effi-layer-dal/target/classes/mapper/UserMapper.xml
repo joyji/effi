@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.staff.UserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.staff.UserDO">
+        <result column="id" property="id" />
+        <result column="user_code" property="userCode" />
+        <result column="user_name" property="userName" />
+        <result column="department_name" property="departmentName" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        deleted,
+        creator,
+        create_time,
+        updater,
+        update_time,
+        user_code,
+        user_name,
+        department_name
+    </sql>
+
+    <!-- 人员考核分页查询 -->
+    <select id="selectAssessmentPage" resultType="com.rosino.cm.effi.layer.common.vo.user.UserAssessmentPageRespVO">
+        SELECT
+            u.id,
+            COALESCE(u.user_name, '') AS "userName",
+            COALESCE(u.user_code, '') AS "userCode",
+            COALESCE(d.name, '') AS "deptName",
+            COALESCE(u.job_function, '') AS "jobFunction",
+            COALESCE(p.name, '') AS "postName",
+            COALESCE(u.scorer_name, '') AS "scorerName",
+            COALESCE(u.scorer_code, '') AS "scorerCode"
+        FROM t_cmel_user u
+        LEFT JOIN t_cmel_dept d ON u.dept_id = d.id
+        LEFT JOIN t_cmel_post p ON p.id::text = ANY(string_to_array(u.post_ids, ','))
+        WHERE u.deleted = 0
+        <if test="reqVO.userType != null and reqVO.userType != ''">
+          AND u.user_type = #{reqVO.userType}
+        </if>
+        <if test="reqVO.userType == null or reqVO.userType == ''">
+          AND u.user_type = '人力外包'
+        </if>
+          AND (u.status IS NULL OR u.status != 1)
+          AND d.parent_code = '36'
+        <if test="reqVO.keyword != null and reqVO.keyword != ''">
+            AND (u.user_name LIKE CONCAT('%', #{reqVO.keyword}, '%') 
+                 OR u.user_code LIKE CONCAT('%', #{reqVO.keyword}, '%')
+                 OR u.scorer_name LIKE CONCAT('%', #{reqVO.keyword}, '%'))
+        </if>
+        <if test="reqVO.userName != null and reqVO.userName != ''">
+            AND u.user_name LIKE CONCAT('%', #{reqVO.userName}, '%')
+        </if>
+        <if test="reqVO.userCode != null and reqVO.userCode != ''">
+            AND u.user_code LIKE CONCAT('%', #{reqVO.userCode}, '%')
+        </if>
+        <if test="reqVO.deptName != null and reqVO.deptName != ''">
+            AND d.name = #{reqVO.deptName}
+        </if>
+        <if test="reqVO.jobFunction != null and reqVO.jobFunction != ''">
+            AND u.job_function = #{reqVO.jobFunction}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 获取信息部下所有正式员工列表 -->
+    <select id="selectFormalEmployeeList" resultType="com.rosino.cm.effi.layer.common.vo.user.UserSimpleRespVO">
+        SELECT
+            u.id,
+            COALESCE(u.user_code, '') AS "userCode",
+            COALESCE(u.user_name, '') AS "userName"
+        FROM t_cmel_user u
+        LEFT JOIN t_cmel_dept d ON u.dept_id = d.id
+        WHERE u.deleted = 0
+          AND u.user_type = '正式员工'
+          AND (u.status IS NULL OR u.status != 1)
+          AND d.parent_code = '36'
+        ORDER BY u.user_code
+    </select>
+
+    <!-- 获取信息部下所有科室列表 -->
+    <select id="selectDeptListByParentCode" resultType="com.rosino.cm.effi.layer.common.vo.user.DeptSimpleRespVO">
+        SELECT
+            id,
+            COALESCE(name, '') AS "name"
+        FROM t_cmel_dept
+        WHERE deleted = 0
+          AND parent_code = '36'
+          AND (status IS NULL OR status != 1)
+        ORDER BY sort
+    </select>
+</mapper>

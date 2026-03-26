@@ -1,0 +1,161 @@
+{
+  "groups": [
+    {
+      "name": "base.interf",
+      "type": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "devops.config",
+      "type": "com.rosino.cm.effi.layer.dal.config.DevOpsConfigProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DevOpsConfigProperties"
+    },
+    {
+      "name": "dingding",
+      "type": "com.rosino.cm.effi.layer.dal.config.DingDingProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "metric",
+      "type": "com.rosino.cm.effi.layer.dal.config.MetricProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.MetricProperties"
+    },
+    {
+      "name": "rule.attendance",
+      "type": "com.rosino.cm.effi.layer.dal.config.AttendanceRuleProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.AttendanceRuleProperties"
+    },
+    {
+      "name": "rule.dept",
+      "type": "com.rosino.cm.effi.layer.dal.config.DeptRuleProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DeptRuleProperties"
+    },
+    {
+      "name": "rule.workloads",
+      "type": "com.rosino.cm.effi.layer.dal.config.WorkloadsRuleProperties",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.WorkloadsRuleProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "base.interf.dict-code",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.gk-department-id",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.gk-department-name",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.gk-user-id",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.gk-user-name",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.system-code",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "base.interf.system-code-key",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.BaseInterfProperties"
+    },
+    {
+      "name": "devops.config.access-token",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DevOpsConfigProperties"
+    },
+    {
+      "name": "devops.config.program-member-url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DevOpsConfigProperties"
+    },
+    {
+      "name": "dingding.app-key",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "dingding.app-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "dingding.compensation-process-code",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "dingding.leave-process-code",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "dingding.miss-process-code",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DingDingProperties"
+    },
+    {
+      "name": "metric.from",
+      "type": "java.lang.String",
+      "description": "来源标识",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.MetricProperties"
+    },
+    {
+      "name": "metric.login-url",
+      "type": "java.lang.String",
+      "description": "登录接口地址",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.MetricProperties"
+    },
+    {
+      "name": "metric.token",
+      "type": "java.lang.String",
+      "description": "请求token",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.MetricProperties"
+    },
+    {
+      "name": "metric.user-id",
+      "type": "java.lang.String",
+      "description": "用户ID",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.MetricProperties"
+    },
+    {
+      "name": "rule.attendance.dept-id",
+      "type": "java.util.List<java.lang.Long>",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.AttendanceRuleProperties"
+    },
+    {
+      "name": "rule.dept.parent-id",
+      "type": "java.lang.Long",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.DeptRuleProperties"
+    },
+    {
+      "name": "rule.workloads.dept-id",
+      "type": "java.util.List<java.lang.Long>",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.WorkloadsRuleProperties"
+    },
+    {
+      "name": "rule.workloads.un-static-user-ids",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.WorkloadsRuleProperties"
+    },
+    {
+      "name": "rule.workloads.url",
+      "type": "java.lang.String",
+      "sourceType": "com.rosino.cm.effi.layer.dal.config.WorkloadsRuleProperties"
+    }
+  ],
+  "hints": []
+}

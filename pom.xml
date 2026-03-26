@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>mit-base</artifactId>
+        <groupId>com.rosino</groupId>
+        <version>1.1.0.20250831-SNAPSHOT</version>
+    </parent>
+
+    <groupId>com.rosino</groupId>
+    <artifactId>cm-effi-layer</artifactId>
+    <version>${revision}</version>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+    <description>脚手架项目</description>
+
+    <modules>
+        <module>cm-effi-layer-client</module>
+        <module>cm-effi-layer-common</module>
+        <module>cm-effi-layer-controller</module>
+        <module>cm-effi-layer-dal</module>
+        <module>cm-effi-layer-facade</module>
+        <module>cm-effi-layer-job</module>
+        <module>cm-effi-layer-runner</module>
+        <module>cm-effi-layer-service</module>
+    </modules>
+
+
+    <properties>
+        <revision>1.0.0.20250930-SNAPSHOT</revision>
+        <base.revision>1.1.0.20250831-SNAPSHOT</base.revision>
+        <!-- 子模块版本 -->
+        <biz-mit-system-facade.version>1.2.0.20251011-SNAPSHOT</biz-mit-system-facade.version>
+        <biz-mit-wecom-facade.version>1.2.0.20251011-SNAPSHOT</biz-mit-wecom-facade.version>
+        <biz-mit-infra-facade.version>1.2.0.20251011-SNAPSHOT</biz-mit-infra-facade.version>
+        <biz-mit-bus.version>1.3.0.20251231-SNAPSHOT</biz-mit-bus.version>
+
+        <!-- 以下是内部jar包 -->
+        <rosino-interface.version>12.1.8.20251117-SNAPSHOT</rosino-interface.version>
+        <flcloud.version>1.0.0.20240715-SNAPSHOT</flcloud.version>
+
+        <!-- Maven 相关 -->
+        <java.version>17</java.version>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
+        <maven-surefire-plugin.version>3.2.2</maven-surefire-plugin.version>
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
+
+        <!--外部服务-->
+        <dingtalk.version>2.0.0</dingtalk.version>
+
+        <!-- 看看咋放到 bom 里 -->
+        <lombok.version>1.18.36</lombok.version>
+        <spring.boot.version>3.4.1</spring.boot.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.rosino</groupId>
+                <artifactId>mit-dependencies</artifactId>
+                <version>${base.revision}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.rosino</groupId>
+                <artifactId>biz-mit-system-facade</artifactId>
+                <version>${biz-mit-system-facade.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.rosino</groupId>
+                <artifactId>biz-mit-wecom-facade</artifactId>
+                <version>${biz-mit-wecom-facade.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.rosino</groupId>
+                <artifactId>biz-mit-infra-facade</artifactId>
+                <version>${biz-mit-infra-facade.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.rosino</groupId>
+                <artifactId>biz-mit-bus-facade</artifactId>
+                <version>${biz-mit-bus.version}</version>
+            </dependency>
+
+            <!-- 公司内部服务-->
+            <dependency>
+                <groupId>com.spholdingfl</groupId>
+                <artifactId>base-interface-facade</artifactId>
+                <version>${rosino-interface.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.flcloud</groupId>
+                <artifactId>flcloud-common</artifactId>
+                <version>${flcloud.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.aliyun</groupId>
+                <artifactId>alibaba-dingtalk-service-sdk</artifactId>
+                <version>${dingtalk.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- maven-surefire-plugin 插件，用于运行单元测试。 -->
+                <!-- 注意，需要使用 3.0.X+，因为要支持 Junit 5 版本 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <!-- maven-compiler-plugin 插件，解决 Lombok + MapStruct 组合 -->
+                <!-- https://stackoverflow.com/questions/33483697/re-run-spring-boot-configuration-annotation-processor-to-update-generated-metada -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.springframework.boot</groupId>
+                                <artifactId>spring-boot-configuration-processor</artifactId>
+                                <version>${spring.boot.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                                <version>${lombok.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.mapstruct</groupId>
+                                <artifactId>mapstruct-processor</artifactId>
+                                <version>${mapstruct.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                        <!-- 编译参数写在 arg 内，解决 Spring Boot 3.2 的 Parameter Name Discovery 问题 -->
+                        <debug>false</debug>
+                        <compilerArgs>
+                            <arg>-parameters</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <!-- 统一 revision 版本 -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>${flatten-maven-plugin.version}</version>
+                <configuration>
+                    <flattenMode>oss</flattenMode>
+                    <updatePomFile>true</updatePomFile>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                    </execution>
+                    <execution>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <id>flatten.clean</id>
+                        <phase>clean</phase>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <repositories>
+        <repository>
+            <id>custom-snapshot-repo</id>
+            <url>http://10.51.3.87:8081/repository/maven-public/</url>
+            <snapshots>
+                <enabled>true</enabled>  <!-- 启用SNAPSHOT -->
+                <updatePolicy>always</updatePolicy>  <!-- 强制检查更新 -->
+            </snapshots>
+        </repository>
+    </repositories>
+</project>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.issue.IssueMapper">
+
+    <select id="getIssuePointTimeById" resultType="com.rosino.cm.effi.layer.common.dto.IssuePointTimeDTO">
+        select
+            i.target_id,
+            i.status,
+            i.point_time,
+            u.user_name
+         from
+             t_cmel_issue_point_time i
+             left join t_cmel_user u on i.updater = u.user_code
+        where i.target_id = #{id}
+        order by i.point_time desc
+    </select>
+</mapper>

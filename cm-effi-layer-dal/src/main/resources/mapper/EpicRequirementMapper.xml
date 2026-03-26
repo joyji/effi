@@ -1,0 +1,738 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.issue.EpicRequirementMapper">
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.issue.EpicRequirementDO">
+        <result column="id" property="id"/>
+        <result column="deleted" property="deleted"/>
+        <result column="creator" property="creator"/>
+        <result column="create_time" property="createTime"/>
+        <result column="updater" property="updater"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="task_code" property="taskCode"/>
+        <result column="project_id" property="projectId"/>
+        <result column="iteration_id" property="iterationId"/>
+        <result column="title" property="title"/>
+        <result column="status" property="status"/>
+        <result column="assignee" property="assignee"/>
+        <result column="assignee_id" property="assigneeId"/>
+        <result column="collaborator" property="collaborator"/>
+        <result column="collaborator_id" property="collaboratorId"/>
+        <result column="description" property="description"/>
+        <result column="priority" property="priority"/>
+        <result column="proposer" property="proposer"/>
+        <result column="proposer_department" property="proposerDepartment"/>
+        <result column="related_department" property="relatedDepartment"/>
+        <result column="beneficiary_department" property="beneficiaryDepartment"/>
+        <result column="proposal_date" property="proposalDate"/>
+        <result column="confirmation_date" property="confirmationDate"/>
+        <result column="estimated_review_date" property="estimatedReviewDate"/>
+        <result column="estimated_output_type" property="estimatedOutputType"/>
+        <result column="estimated_output" property="estimatedOutput"/>
+        <result column="milestone_id" property="milestoneId"/>
+        <result column="involved_system" property="involvedSystem"/>
+        <result column="plan_launch_time" property="planLaunchTime"/>
+        <result column="background" property="background"/>
+        <result column="actual_launch_time" property="actualLaunchTime"/>
+        <result column="expected_launch_time" property="expectedLaunchTime"/>
+        <result column="epic_code" property="epicCode"/>
+        <result column="product_manager" property="productManager"/>
+        <result column="product_manager_id" property="productManagerId"/>
+        <result column="development_manager" property="developmentManager"/>
+        <result column="development_manager_id" property="developmentManagerId"/>
+        <result column="test_manager" property="testManager"/>
+        <result column="test_manager_id" property="testManagerId"/>
+        <result column="product_estimated_workload" property="productEstimatedWorkload"/>
+        <result column="product_actual_workload" property="productActualWorkload"/>
+        <result column="development_estimated_workload" property="developmentEstimatedWorkload"/>
+        <result column="development_actual_workload" property="developmentActualWorkload"/>
+        <result column="test_estimated_workload" property="testEstimatedWorkload"/>
+        <result column="test_actual_workload" property="testActualWorkload"/>
+        <result column="requirement_doc_planned_date" property="requirementDocPlannedDate" />
+        <result column="requirement_doc_actual_date" property="requirementDocActualDate" />
+        <result column="planned_requirement_confirm_date" property="plannedRequirementConfirmDate" />
+        <result column="actual_requirement_confirm_date" property="actualRequirementConfirmDate" />
+        <result column="planned_uat_date" property="plannedUatDate" />
+        <result column="actual_uat_date" property="actualUatDate" />
+        <result column="functional_main_department" property="functionalMainDepartment" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        deleted,
+        creator,
+        create_time,
+        updater,
+        update_time,
+        task_code, project_id, iteration_id, title, status, assignee, assignee_id, collaborator, collaboratorId, description, priority, proposer, proposer_id, proposer_department, related_department, beneficiary_department, proposal_date, confirmation_date, estimated_review_date, estimated_output_type, estimated_output, milestone_id, involved_system, plan_launch_time, background, actual_launch_time, expected_launch_time, epic_code, product_manager, product_manager_id, development_manager, development_manager_id, test_manager, test_manager_id, product_estimated_workload, product_actual_workload, development_estimated_workload, development_actual_workload, test_estimated_workload, test_actual_workload, requirement_doc_planned_date, requirement_doc_actual_date, planned_requirement_confirm_date, actual_requirement_confirm_date, planned_uat_date, actual_uat_date, functional_main_department
+    </sql>
+
+    <select id="queryProjectLevelCount" resultType="com.rosino.cm.effi.layer.common.vo.ProjectLevelCountVO">
+        SELECT tcp.project_level,
+        0 AS project_count,
+        COUNT(CASE
+        WHEN tcer.status != '需求投产' AND tcer.status != '已上线' and tcer.status != '需求拒绝' AND tcer.status !=
+        '需求取消' THEN tcer.id
+        WHEN (tcer.status = '需求投产' OR tcer.status = '已上线') AND EXTRACT(YEAR FROM tcer.actual_launch_time) =
+        EXTRACT(YEAR FROM CURRENT_DATE) THEN tcer.id
+        END) AS requirement_count
+        FROM t_cmel_project tcp
+        LEFT JOIN
+        t_cmel_epic_requirement tcer ON tcp.id = tcer.project_id
+        WHERE tcp.project_status = '开始' and tcp.project_level != '其他项目' and tcp.project_type in ('标准项目','敏捷项目')
+        and tcp.project_level is not null
+        and tcp.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcer.proposer_department like concat('%', #{deptName},'%') OR tcer.related_department like concat('%',
+            #{deptName},'%') )
+        </if>
+        GROUP by tcp.project_level
+    </select>
+
+    <select id="queryRequirementStatsCount" resultType="com.rosino.cm.effi.layer.common.vo.RequirementStatsCountDataVO">
+        select
+        -- 待评估统计（待评估、需求挂起）
+        COALESCE(COUNT(CASE WHEN status IN ('待评估', '需求挂起') THEN 1 END), 0) AS pending_evaluation_count,
+        -- 需求池统计（需求入池）
+        COALESCE(COUNT(CASE WHEN status = '需求入池' THEN 1 END), 0) AS requirement_pool_count,
+        -- 分析中统计（需求分析、需求待确认、需求已确认）
+        COALESCE(COUNT(CASE WHEN status IN ('需求分析', '需求待确认') THEN 1 END), 0) AS analyzing_count,
+        -- 待排期统计（需求已确认）
+        COALESCE(COUNT(CASE WHEN status = '需求已确认' THEN 1 END), 0) AS to_be_scheduled_count,
+        -- 研发中统计（需求研发、待产品验收）
+        COALESCE(COUNT(CASE WHEN status IN ('需求研发', '待产品验收') THEN 1 END), 0) AS developing_count,
+        -- 待验收统计（待用户验收、用户已验收）
+        COALESCE(COUNT(CASE WHEN status IN ('待用户验收', '用户已验收') THEN 1 END), 0) AS to_be_accepted_count,
+        -- 已投产统计（需求投产且当年创建）
+        COALESCE(COUNT(CASE WHEN status IN ('需求投产', '已上线') AND EXTRACT(YEAR FROM tcer.actual_launch_time) =
+        EXTRACT(YEAR FROM CURRENT_DATE) THEN 1 END), 0) AS released_count
+        FROM t_cmel_epic_requirement tcer
+        inner join t_cmel_project tcp on tcer.project_id = tcp.id and tcp.project_status = '开始' and tcp.project_level
+        != '其他项目' and tcp.project_type in ('标准项目','敏捷项目') and tcp.project_level is not null and tcp.deleted
+        = 0
+        <if test="deptName != null and deptName !=''">
+            AND tcp.related_department like concat('%', #{calendarBoardDTO.deptName},'%')
+        </if>
+        WHERE tcer.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcer.proposer_department like concat('%', #{calendarBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{calendarBoardDTO.deptName},'%'))
+        </if>
+    </select>
+
+    <select id="queryRequirementStatsChange"
+            resultType="com.rosino.cm.effi.layer.common.vo.RequirementStatsCountDataVO">
+        select
+        -- 待评估统计（待评估、需求挂起）
+        COALESCE(COUNT(CASE WHEN status IN ('待评估', '需求挂起') THEN 1 END), 0) AS pending_evaluation_count,
+        -- 需求池统计（需求入池）
+        COALESCE(COUNT(CASE WHEN status = '需求入池' THEN 1 END), 0) AS requirement_pool_count,
+        -- 分析中统计（需求分析、需求待确认、需求已确认）
+        COALESCE(COUNT(CASE WHEN status IN ('需求分析', '需求待确认') THEN 1 END), 0) AS analyzing_count,
+        -- 待排期统计（需求已确认）
+        COALESCE(COUNT(CASE WHEN status = '需求已确认' THEN 1 END), 0) AS to_be_scheduled_count,
+        -- 研发中统计（需求研发、待产品验收）
+        COALESCE(COUNT(CASE WHEN status IN ('需求研发', '待产品验收') THEN 1 END), 0) AS developing_count,
+        -- 待验收统计（待用户验收、用户已验收）
+        COALESCE(COUNT(CASE WHEN status IN ('待用户验收', '用户已验收') THEN 1 END), 0) AS to_be_accepted_count,
+        -- 已投产统计（需求投产且当年创建）
+        COALESCE(COUNT(CASE WHEN status IN ('需求投产', '已上线') AND EXTRACT(YEAR FROM temp.actual_launch_time) =
+        EXTRACT(YEAR FROM CURRENT_DATE) THEN 1 END), 0) AS released_count
+        FROM (
+        SELECT tcer.id, tcer.project_id, t.status, tcer.proposer_department, tcer.related_department,
+        tcer.actual_launch_time
+        FROM t_cmel_epic_requirement tcer
+        INNER JOIN (
+        SELECT target_id,status,ROW_NUMBER() OVER (PARTITION BY target_id ORDER BY id DESC) as rn
+        FROM t_cmel_issue_point_time
+        WHERE (target_id, point_time) IN (
+        SELECT target_id, MAX(point_time) as point_time
+        FROM t_cmel_issue_point_time
+        WHERE point_time &lt;= (DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 day')
+        GROUP BY target_id)
+        ) t on tcer.id = t.target_id AND t.rn = 1
+        WHERE tcer.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcer.proposer_department like concat('%', #{calendarBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{calendarBoardDTO.deptName},'%'))
+        </if>
+        UNION ALL
+        SELECT tcer.id, tcer.project_id, tcer.status, tcer.proposer_department, tcer.related_department,
+        tcer.actual_launch_time
+        FROM t_cmel_epic_requirement tcer
+        WHERE NOT EXISTS(
+        SELECT 1
+        FROM t_cmel_issue_point_time tpit
+        WHERE tcer.id = tpit.target_id
+        AND tpit.point_time &lt;= (DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 day'))
+        AND tcer.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcer.proposer_department like concat('%', #{calendarBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{calendarBoardDTO.deptName},'%'))
+        </if>
+        ) temp
+        inner join t_cmel_project tcp on temp.project_id = tcp.id and tcp.project_status = '开始' and tcp.project_level
+        != '其他项目' and tcp.project_type in ('标准项目','敏捷项目') and tcp.project_level is not null and tcp.deleted
+        = 0
+        <if test="deptName != null and deptName !=''">
+            AND tcp.related_department like concat('%', #{calendarBoardDTO.deptName},'%')
+        </if>
+    </select>
+
+    <select id="queryRequirementDetail" resultType="com.rosino.cm.effi.layer.common.dto.EpicRequirementDTO">
+        SELECT
+        tcer.status AS status,
+        tcer.title AS title,
+        tcer.proposer AS proposer,
+        tcer.proposer_department AS proposerDepartment,
+        tcer.proposal_date AS proposalDate,
+        tcer.description AS description,
+        tcer.description_html AS descriptionHtml,
+        tcer.expected_launch_time AS expectedLaunchTime,
+        tcer.plan_launch_time AS planLaunchTime,
+        tcer.product_manager AS productManager,
+        tcp.project_name AS projectName,
+        tcp.project_level AS projectLevel,
+        tcer.actual_launch_time AS actualLaunchTime
+        FROM
+        t_cmel_epic_requirement tcer
+        LEFT JOIN
+        t_cmel_project tcp ON tcer.project_id = tcp.id
+        WHERE
+        tcp.project_status = '开始' and tcp.project_level != '其他项目' and tcp.project_type in ('标准项目','敏捷项目')
+        and tcp.project_level is not null
+        <if test="detailBoardDTO.quickParam != null and detailBoardDTO.quickParam !=''">
+            AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.quickParam},'%') OR tcer.involved_system
+            like concat('%', #{detailBoardDTO.quickParam},'%')
+            OR tcer.title like concat('%', #{detailBoardDTO.quickParam},'%') OR tcer.product_manager like concat('%',
+            #{detailBoardDTO.quickParam},'%')
+            OR tcp.project_name like concat('%', #{detailBoardDTO.quickParam},'%') OR tcp.project_level like concat('%',
+            #{detailBoardDTO.quickParam},'%') )
+        </if>
+        <if test="detailBoardDTO.statusList != null and detailBoardDTO.statusList.size() > 0">
+            AND tcer.status IN
+            <foreach item="status" collection="detailBoardDTO.statusList" open="(" separator=","
+                     close=")">
+                #{status}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.requirementName != null and detailBoardDTO.requirementName !=''">
+            AND tcer.title like concat('%', #{detailBoardDTO.requirementName},'%')
+        </if>
+        <if test="detailBoardDTO.proposerDepartments != null and detailBoardDTO.proposerDepartments.size() > 0">
+            AND tcer.proposer_department IN
+            <foreach item="proposerDepartment" collection="detailBoardDTO.proposerDepartments" open="(" separator=","
+                     close=")">
+                #{proposerDepartment}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.involvedSystems != null and detailBoardDTO.involvedSystems.size() > 0">
+            AND tcer.involved_system IN
+            <foreach item="involvedSystem" collection="detailBoardDTO.involvedSystems" open="(" separator=","
+                     close=")">
+                #{involvedSystem}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.productManager != null and detailBoardDTO.productManager !=''">
+            AND tcer.product_manager like concat('%', #{detailBoardDTO.productManager},'%')
+        </if>
+        <if test="detailBoardDTO.projectNames != null and detailBoardDTO.projectNames.size() > 0">
+            AND tcp.project_name IN
+            <foreach item="projectName" collection="detailBoardDTO.projectNames" open="(" separator=","
+                     close=")">
+                #{projectName}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.projectLevels != null and detailBoardDTO.projectLevels.size() > 0">
+            AND tcp.project_level IN
+            <foreach item="projectLevel" collection="detailBoardDTO.projectLevels" open="(" separator=","
+                     close=")">
+                #{projectLevel}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.deptName != null and detailBoardDTO.deptName !=''">
+            AND tcp.related_department like concat('%', #{detailBoardDTO.deptName},'%')
+            AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.deptName},'%') OR tcer.related_department like concat('%', #{detailBoardDTO.deptName},'%'))
+        </if>
+        AND tcp.deleted = 0
+        AND tcer.deleted = 0
+        <choose>
+            <when test="detailBoardDTO.sortField == 'default'">
+                ORDER BY tcer.proposal_date
+            </when>
+            <when test="detailBoardDTO.sortField == 'proposalDate'">
+                ORDER BY tcer.proposal_date
+            </when>
+            <when test="detailBoardDTO.sortField == 'expectedLaunchTime'">
+                ORDER BY tcer.expected_launch_time ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'planLaunchTime'">
+                ORDER BY tcer.plan_launch_time ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'projectLevel'">
+                ORDER BY CASE tcp.project_level
+                WHEN '公司重点' THEN 1
+                WHEN '部门重点' THEN 2
+                WHEN '一般项目' THEN 3
+                WHEN '常规迭代' THEN 4
+                ELSE 5
+                END
+            </when>
+            <otherwise>
+                ORDER BY tcer.proposal_date
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="queryRequirementDetailList" resultType="com.rosino.cm.effi.layer.common.dto.EpicRequirementDTO">
+        SELECT
+        tcer.title AS title,
+        tcer.proposer AS proposer,
+        tcer.proposer_department AS proposerDepartment,
+        tcer.proposal_date AS proposalDate,
+        tcer.status AS status,
+        temp.phase_stay_time AS phaseStayTime,
+        tcer.involved_system AS involvedSystem,
+        tcer.product_manager AS productManager,
+        tcer.requirement_doc_planned_date AS requirementDocPlannedDate,
+        tcer.requirement_doc_actual_date AS requirementDocActualDate,
+        tcer.planned_requirement_confirm_date AS plannedRequirementConfirmDate,
+        tcer.actual_requirement_confirm_date AS actualRequirementConfirmDate,
+        tcer.planned_uat_date AS plannedUatDate,
+        tcer.actual_uat_date AS actualUatDate,
+        tcer.expected_launch_time AS expectedLaunchTime,
+        tcer.plan_launch_time AS planLaunchTime,
+        tcer.actual_launch_time AS actualLaunchTime,
+        tcer.description AS description,
+        tcer.description_html AS descriptionHtml,
+        tcp.project_name AS projectName,
+        tcp.project_level AS projectLevel,
+        tcer.functional_main_department AS functionalMainDepartment,
+        tcer.estimated_output AS estimatedOutput
+        FROM
+        t_cmel_epic_requirement tcer
+        LEFT JOIN
+        t_cmel_project tcp ON tcer.project_id = tcp.id
+        LEFT JOIN
+        (SELECT target_id,status, point_time, LEAD(point_time) OVER (PARTITION BY target_id ORDER BY point_time) AS end_time,
+        CASE WHEN status IN ('已上线', '需求投产') THEN NULL ELSE (DATE(COALESCE(LEAD(point_time) OVER (PARTITION BY target_id ORDER BY point_time),CURRENT_TIMESTAMP)) - DATE(point_time))END AS phase_stay_time
+        FROM t_cmel_issue_point_time ORDER BY target_id, point_time) temp ON tcer.id = temp.target_id and tcer.status = temp.status
+        WHERE
+        tcp.project_status = '开始' and tcp.project_level != '其他项目' and tcp.project_type in ('标准项目','敏捷项目') and tcp.project_level is not null
+        <if test="detailBoardDTO.quickParam != null and detailBoardDTO.quickParam !=''">
+            AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.quickParam},'%') OR  tcer.involved_system like concat('%', #{detailBoardDTO.quickParam},'%')
+            OR  tcer.title like concat('%', #{detailBoardDTO.quickParam},'%') OR  tcer.product_manager like concat('%', #{detailBoardDTO.quickParam},'%')
+            OR  tcp.project_name like concat('%', #{detailBoardDTO.quickParam},'%') OR  tcp.project_level like concat('%', #{detailBoardDTO.quickParam},'%') )
+        </if>
+        <if test="detailBoardDTO.statusList != null and detailBoardDTO.statusList.size() > 0">
+            AND tcer.status IN
+            <foreach item="status" collection="detailBoardDTO.statusList" open="(" separator=","
+                     close=")">
+                #{status}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.requirementName != null and detailBoardDTO.requirementName !=''">
+            AND tcer.title like concat('%', #{detailBoardDTO.requirementName},'%')
+        </if>
+        <if test="detailBoardDTO.proposerDepartments != null and detailBoardDTO.proposerDepartments.size() > 0">
+            AND tcer.proposer_department IN
+            <foreach item="proposerDepartment" collection="detailBoardDTO.proposerDepartments" open="(" separator=","
+                     close=")">
+                #{proposerDepartment}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.involvedSystems != null and detailBoardDTO.involvedSystems.size() > 0">
+            AND tcer.involved_system IN
+            <foreach item="involvedSystem" collection="detailBoardDTO.involvedSystems" open="(" separator=","
+                     close=")">
+                #{involvedSystem}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.productManager != null and detailBoardDTO.productManager !=''">
+            AND tcer.product_manager like concat('%', #{detailBoardDTO.productManager},'%')
+        </if>
+        <if test="detailBoardDTO.projectNames != null and detailBoardDTO.projectNames.size() > 0">
+            AND tcp.project_name IN
+            <foreach item="projectName" collection="detailBoardDTO.projectNames" open="(" separator=","
+                     close=")">
+                #{projectName}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.projectLevels != null and detailBoardDTO.projectLevels.size() > 0">
+            AND tcp.project_level IN
+            <foreach item="projectLevel" collection="detailBoardDTO.projectLevels" open="(" separator=","
+                     close=")">
+                #{projectLevel}
+            </foreach>
+        </if>
+        <if test="detailBoardDTO.deptName != null and detailBoardDTO.deptName !=''">
+            AND tcp.related_department like concat('%', #{detailBoardDTO.deptName},'%')
+            AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{detailBoardDTO.deptName},'%'))
+        </if>
+        AND tcp.deleted = 0
+        AND tcer.deleted = 0
+        <choose>
+            <when test="detailBoardDTO.sortField == 'default'">
+                ORDER BY tcer.proposal_date
+            </when>
+            <when test="detailBoardDTO.sortField == 'proposalDate'">
+                ORDER BY tcer.proposal_date
+            </when>
+            <when test="detailBoardDTO.sortField == 'expectedLaunchTime'">
+                ORDER BY tcer.expected_launch_time ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'planLaunchTime'">
+                ORDER BY tcer.plan_launch_time ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'projectLevel'">
+                ORDER BY CASE tcp.project_level
+                WHEN '公司重点' THEN 1
+                WHEN '部门重点' THEN 2
+                WHEN '一般项目' THEN 3
+                WHEN '常规迭代' THEN 4
+                ELSE 5
+                END
+            </when>
+            <otherwise>
+                ORDER BY tcer.proposal_date
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="queryRequirementPointList" resultType="com.rosino.cm.effi.layer.common.dto.EpicRequirementPointDTO">
+        WITH requirement_status_times AS (
+            SELECT
+                tcer.title,
+                tcer.status,
+                tcer.proposal_date,
+                tcer.expected_launch_time,
+                tcer.plan_launch_time,
+                tcp.project_level,
+                MIN(CASE WHEN tipr.status = '待评估' THEN tipr.start_time END) AS pending_evaluation_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '待评估' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '待评估' THEN tipr.end_time END)
+                END AS pending_evaluation_end,
+                MIN(CASE WHEN tipr.status = '需求入池' THEN tipr.start_time END) AS requirement_pool_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求入池' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求入池' THEN tipr.end_time END)
+                END AS requirement_pool_end,
+                MIN(CASE WHEN tipr.status = '需求分析' THEN tipr.start_time END) AS requirement_analysis_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求分析' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求分析' THEN tipr.end_time END)
+                END AS requirement_analysis_end,
+                MIN(CASE WHEN tipr.status = '需求待确认' THEN tipr.start_time END) AS requirement_pending_confirm_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求待确认' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求待确认' THEN tipr.end_time END)
+                END AS requirement_pending_confirm_end,
+                MIN(CASE WHEN tipr.status = '需求已确认' THEN tipr.start_time END) AS requirement_confirmed_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求已确认' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求已确认' THEN tipr.end_time END)
+                END AS requirement_confirmed_end,
+                MIN(CASE WHEN tipr.status = '需求研发' THEN tipr.start_time END) AS requirement_dev_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求研发' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求研发' THEN tipr.end_time END)
+                END AS requirement_dev_end,
+                MIN(CASE WHEN tipr.status = '待产品验收' THEN tipr.start_time END) AS pending_product_acceptance_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '待产品验收' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '待产品验收' THEN tipr.end_time END)
+                END AS pending_product_acceptance_end,
+                MIN(CASE WHEN tipr.status = '待用户验收' THEN tipr.start_time END) AS pending_user_acceptance_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '待用户验收' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '待用户验收' THEN tipr.end_time END)
+                END AS pending_user_acceptance_end,
+                MIN(CASE WHEN tipr.status = '用户已验收' THEN tipr.start_time END) AS user_accepted_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '用户已验收' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '用户已验收' THEN tipr.end_time END)
+                END AS user_accepted_end,
+                MIN(CASE WHEN tipr.status = '需求投产' THEN tipr.start_time END) AS requirement_deploy_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '需求投产' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '需求投产' THEN tipr.end_time END)
+                END AS requirement_deploy_end,
+                MIN(CASE WHEN tipr.status = '已上线' THEN tipr.start_time END) AS online_start,
+                CASE
+                    WHEN COUNT(CASE WHEN tipr.status = '已上线' AND tipr.end_time IS NULL THEN 1 END) > 0
+                    THEN NULL
+                    ELSE MAX(CASE WHEN tipr.status = '已上线' THEN tipr.end_time END)
+                END AS online_end
+            FROM
+                t_cmel_epic_requirement tcer
+            LEFT JOIN
+                t_cmel_project tcp ON tcer.project_id = tcp.id
+            LEFT JOIN
+                t_cmel_issue_point_record tipr ON tcer.id = tipr.target_id AND tipr.deleted = 0
+            WHERE
+            tcp.project_status = '开始' and tcp.project_level != '其他项目' and tcp.project_type in ('标准项目','敏捷项目')
+            and tcp.project_level is not null
+            <if test="detailBoardDTO.quickParam != null and detailBoardDTO.quickParam !=''">
+                AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.quickParam},'%') OR tcer.involved_system
+                like concat('%', #{detailBoardDTO.quickParam},'%')
+                OR tcer.title like concat('%', #{detailBoardDTO.quickParam},'%') OR tcer.product_manager like concat('%',
+                #{detailBoardDTO.quickParam},'%')
+                OR tcp.project_name like concat('%', #{detailBoardDTO.quickParam},'%') OR tcp.project_level like concat('%',
+                #{detailBoardDTO.quickParam},'%') )
+            </if>
+            <if test="detailBoardDTO.statusList != null and detailBoardDTO.statusList.size() > 0">
+                AND tcer.status IN
+                <foreach item="status" collection="detailBoardDTO.statusList" open="(" separator=","
+                         close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="detailBoardDTO.requirementName != null and detailBoardDTO.requirementName !=''">
+                AND tcer.title like concat('%', #{detailBoardDTO.requirementName},'%')
+            </if>
+            <if test="detailBoardDTO.proposerDepartments != null and detailBoardDTO.proposerDepartments.size() > 0">
+                AND tcer.proposer_department IN
+                <foreach item="proposerDepartment" collection="detailBoardDTO.proposerDepartments" open="(" separator=","
+                         close=")">
+                    #{proposerDepartment}
+                </foreach>
+            </if>
+            <if test="detailBoardDTO.involvedSystems != null and detailBoardDTO.involvedSystems.size() > 0">
+                AND tcer.involved_system IN
+                <foreach item="involvedSystem" collection="detailBoardDTO.involvedSystems" open="(" separator=","
+                         close=")">
+                    #{involvedSystem}
+                </foreach>
+            </if>
+            <if test="detailBoardDTO.productManager != null and detailBoardDTO.productManager !=''">
+                AND tcer.product_manager like concat('%', #{detailBoardDTO.productManager},'%')
+            </if>
+            <if test="detailBoardDTO.projectNames != null and detailBoardDTO.projectNames.size() > 0">
+                AND tcp.project_name IN
+                <foreach item="projectName" collection="detailBoardDTO.projectNames" open="(" separator=","
+                         close=")">
+                    #{projectName}
+                </foreach>
+            </if>
+            <if test="detailBoardDTO.projectLevels != null and detailBoardDTO.projectLevels.size() > 0">
+                AND tcp.project_level IN
+                <foreach item="projectLevel" collection="detailBoardDTO.projectLevels" open="(" separator=","
+                         close=")">
+                    #{projectLevel}
+                </foreach>
+            </if>
+            <if test="detailBoardDTO.deptName != null and detailBoardDTO.deptName !=''">
+                AND tcp.related_department like concat('%', #{detailBoardDTO.deptName},'%')
+                AND ( tcer.proposer_department like concat('%', #{detailBoardDTO.deptName},'%') OR tcer.related_department like concat('%', #{detailBoardDTO.deptName},'%'))
+            </if>
+            AND tcp.deleted = 0
+            AND tcer.deleted = 0
+            GROUP BY tcer.id, tcer.title, tcer.status, tcer.proposal_date,tcer.expected_launch_time,tcer.plan_launch_time,tcp.project_level
+        )
+        SELECT
+            title AS title,
+            status AS status,
+            proposal_date AS proposalDate,
+            expected_launch_time AS expectedLaunchTime,
+            plan_launch_time AS planLaunchTime,
+            project_level AS projectLevel,
+            pending_evaluation_start AS pendingEvaluationStart,
+            pending_evaluation_end AS pendingEvaluationEnd,
+            requirement_pool_start AS requirementPoolStart,
+            requirement_pool_end AS requirementPoolEnd,
+            requirement_analysis_start AS requirementAnalysisStart,
+            requirement_analysis_end AS requirementAnalysisEnd,
+            requirement_pending_confirm_start AS requirementPendingConfirmStart,
+            requirement_pending_confirm_end AS requirementPendingConfirmEnd,
+            requirement_confirmed_start AS requirementConfirmedStart,
+            requirement_confirmed_end AS requirementConfirmedEnd,
+            requirement_dev_start AS requirementDevStart,
+            requirement_dev_end AS requirementDevEnd,
+            pending_product_acceptance_start AS pendingProductAcceptanceStart,
+            pending_product_acceptance_end AS pendingProductAcceptanceEnd,
+            pending_user_acceptance_start AS pendingUserAcceptanceStart,
+            pending_user_acceptance_end AS pendingUserAcceptanceEnd,
+            user_accepted_start AS userAcceptedStart,
+            user_accepted_end AS userAcceptedEnd,
+            requirement_deploy_start AS requirementDeployStart,
+            requirement_deploy_end AS requirementDeployEnd,
+            online_start AS onlineStart,
+            online_end AS onlineEnd
+        FROM requirement_status_times
+        <choose>
+            <when test="detailBoardDTO.sortField == 'default'">
+                ORDER BY proposalDate,title
+            </when>
+            <when test="detailBoardDTO.sortField == 'proposalDate'">
+                ORDER BY proposalDate
+            </when>
+            <when test="detailBoardDTO.sortField == 'expectedLaunchTime'">
+                ORDER BY planLaunchTime ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'planLaunchTime'">
+                ORDER BY planLaunchTime ASC NULLS LAST
+            </when>
+            <when test="detailBoardDTO.sortField == 'projectLevel'">
+                ORDER BY CASE projectLevel
+                WHEN '公司重点' THEN 1
+                WHEN '部门重点' THEN 2
+                WHEN '一般项目' THEN 3
+                WHEN '常规迭代' THEN 4
+                ELSE 5
+                END
+            </when>
+            <otherwise>
+                ORDER BY proposalDate
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="queryCalendarBoardEpic" resultType="com.rosino.cm.effi.layer.common.dto.CalendarBoardIterationDTO">
+        WITH ITERATION AS (
+        select tcp.id as project_id, tci.end_date
+        from t_cmel_project tcp
+        left join t_cmel_iteration tci on tcp.id = tci.project_id and tci.deleted = 0
+        where tcp.project_status = '开始' and tcp.project_type = '敏捷项目' and tcp.project_level is not null and
+        tcp.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcp.related_department like concat('%', #{deptName},'%') )
+        </if>
+        union all
+        select tcp.id as project_id, tcm.end_date
+        from t_cmel_project tcp
+        left join t_cmel_milestone tcm on tcp.id = tcm.project_id and tcm.deleted = 0
+        where tcp.project_status = '开始' and tcp.project_type = '标准项目' and tcp.project_level is not null and
+        tcp.deleted = 0
+        <if test="deptName != null and deptName !=''">
+            AND ( tcp.related_department like concat('%', #{deptName},'%') )
+        </if>
+        )
+        select tccb.id as boardId , tccb.board_name, tcbp.project_id, i.end_date
+        from t_cmel_calendar_board tccb
+        inner join t_cmel_board_project tcbp on tccb.id = tcbp.board_id and tcbp.deleted = 0
+        inner join ITERATION i on tcbp.project_id = i.project_id
+        where tccb.deleted =0
+        ORDER BY tccb.display_order asc
+    </select>
+
+    <select id="queryCalendarBoardEpicByDate" resultType="com.rosino.cm.effi.layer.common.vo.CalendarBoardEpicVO">
+        WITH EPIC_REQUIRMENT AS (
+        select tcer.id, tcer.project_id, tcer.title as epicTitle, tcer.proposer, tcer.proposer_department ,
+        tcer.proposal_date, tcer.status, tcer.product_manager, tci.end_date, tcp.project_level, tcer.create_time
+        from t_cmel_epic_requirement tcer
+        inner join t_cmel_project tcp on tcp.id = tcer.project_id and tcp.project_status = '开始' and tcp.project_type =
+        '敏捷项目' and tcp.project_level is not null and tcp.deleted = 0
+        inner join t_cmel_iteration tci on tcer.iteration_id = tci.id and tci.deleted = 0
+        where tcer.deleted = 0
+        <if test="calendarBoardDTO.deptName != null and calendarBoardDTO.deptName != ''">
+            AND tcp.related_department like concat('%', #{calendarBoardDTO.deptName},'%')
+            AND ( tcer.proposer_department like concat('%', #{calendarBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{calendarBoardDTO.deptName},'%'))
+        </if>
+        union all
+        select tcer.id, tcer.project_id, tcer.title as epicTitle, tcer.proposer, tcer.proposer_department ,
+        tcer.proposal_date, tcer.status, tcer.product_manager, tcm.end_date, tcp.project_level, tcer.create_time
+        from t_cmel_epic_requirement tcer
+        inner join t_cmel_project tcp on tcp.id = tcer.project_id and tcp.project_status = '开始' and tcp.project_type =
+        '标准项目' and tcp.project_level is not null and tcp.deleted = 0
+        inner join t_cmel_milestone tcm on tcer.milestone_id = tcm.id and tcm.deleted = 0
+        where tcer.deleted = 0
+        <if test="calendarBoardDTO.deptName != null and calendarBoardDTO.deptName != ''">
+            AND tcp.related_department like concat('%', #{calendarBoardDTO.deptName},'%')
+            AND ( tcer.proposer_department like concat('%', #{calendarBoardDTO.deptName},'%') OR tcer.related_department
+            like concat('%', #{calendarBoardDTO.deptName},'%'))
+        </if>
+        )
+        select tccb.board_name, er.epicTitle, er.proposer, er.proposer_department, er.proposal_date, er.status,
+        er.product_manager, er.project_level
+        from t_cmel_calendar_board tccb
+        inner join t_cmel_board_project tcbp on tccb.id = tcbp.board_id and tcbp.deleted = 0
+        inner join EPIC_REQUIRMENT er on tcbp.project_id = er.project_id
+        where tccb.deleted =0
+        <if test="calendarBoardDTO.boardId != null and calendarBoardDTO.boardId != ''">
+            AND tccb.id = #{calendarBoardDTO.boardId}::bigint
+        </if>
+        <if test="calendarBoardDTO.dayParam != null and calendarBoardDTO.dayParam != ''">
+            AND DATE(er.end_date) = DATE(#{calendarBoardDTO.dayParam})
+        </if>
+        <if test="calendarBoardDTO.monthParam != null  and calendarBoardDTO.monthParam != ''">
+            AND DATE_TRUNC('month', er.end_date) = DATE_TRUNC('month', TO_DATE(#{calendarBoardDTO.monthParam},
+            'YYYY-MM'))
+        </if>
+        ORDER BY
+        er.create_time desc
+    </select>
+
+    <select id="queryInvolvedSystemList" resultType="java.lang.String">
+        select distinct tcer.involved_system
+        from t_cmel_epic_requirement tcer
+    </select>
+
+    <select id="getRequireListByCustomSql" resultType="com.rosino.cm.effi.layer.common.vo.dashboard.EpicPageRespVO">
+        SELECT
+        e.id,
+        e.task_code as taskCode,
+        e.title,
+        e.status,
+        e.proposer,
+        e.proposer_department as proposerDepartment,
+        e.proposal_date as proposalDate,
+        e.expected_launch_time as expectedLaunchTime,
+        e.plan_launch_time as planLaunchTime,
+        e.actual_launch_time as actualLaunchTime,
+        e.product_manager as productManager,
+        p.project_name as projectName,
+        p.project_level as projectLevel
+        FROM t_cmel_epic_requirement e
+        INNER JOIN t_cmel_project p ON e.project_id = p.id
+        <where>
+            e.deleted = 0
+            <if test="reqVO.statusList != null and reqVO.statusList.size() > 0">
+                AND e.status IN
+                <foreach item="status" collection="reqVO.statusList" open="(" separator=","
+                         close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="reqVO.title != null and reqVO.title != ''">
+                AND e.title LIKE CONCAT('%', #{reqVO.title}, '%')
+            </if>
+            <if test="reqVO.projectNameList != null and reqVO.projectNameList.size() > 0">
+                AND p.project_name IN
+                <foreach item="projectName" collection="reqVO.projectNameList" open="(" separator=","
+                         close=")">
+                    #{projectName}
+                </foreach>
+            </if>
+            <if test="reqVO.proposerDepartmentList != null and reqVO.proposerDepartmentList.size() > 0">
+                AND e.proposer_department IN
+                <foreach item="department" collection="reqVO.proposerDepartmentList" open="(" separator=","
+                         close=")">
+                    #{department}
+                </foreach>
+            </if>
+            <if test="reqVO.submitStart != null and reqVO.submitStart != ''">
+                AND e.proposal_date &gt;= TO_TIMESTAMP(#{reqVO.submitStart}, 'YYYY-MM-DD')
+            </if>
+            <if test="reqVO.submitEnd != null and reqVO.submitEnd != ''">
+                AND e.proposal_date &lt;= TO_TIMESTAMP(#{reqVO.submitEnd}, 'YYYY-MM-DD')
+            </if>
+        </where>
+        ORDER BY e.create_time DESC
+    </select>
+</mapper>

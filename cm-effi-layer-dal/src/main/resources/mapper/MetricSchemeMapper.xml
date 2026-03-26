@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.metric.MetricSchemeMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.metric.MetricSchemeDO">
+        <result column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="scheme_code" property="schemeCode" />
+        <result column="scheme_name" property="schemeName" />
+        <result column="role_type" property="roleType" />
+        <result column="version" property="version" />
+        <result column="status" property="status" />
+        <result column="published_at" property="publishedAt" />
+        <result column="published_by" property="publishedBy" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, deleted, creator, create_time, updater, update_time,
+        scheme_code, scheme_name, role_type, version, status,
+        published_at, published_by, remark
+    </sql>
+
+</mapper>

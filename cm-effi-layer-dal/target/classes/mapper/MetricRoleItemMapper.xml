@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.metric.MetricRoleItemMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.metric.MetricRoleItemDO">
+        <result column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="role_id" property="roleId" />
+        <result column="metric_def_id" property="metricDefId" />
+        <result column="category_code" property="categoryCode" />
+        <result column="category_name" property="categoryName" />
+        <result column="category_total_weight" property="categoryTotalWeight" />
+        <result column="weight" property="weight" />
+        <result column="display_order" property="displayOrder" />
+        <result column="enabled" property="enabled" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, deleted, creator, create_time, updater, update_time,
+        role_id, metric_def_id, category_code, category_name, category_total_weight,
+        weight, display_order, enabled
+    </sql>
+
+</mapper>

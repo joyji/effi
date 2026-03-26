@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.issue.FeatureRequirementMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.issue.FeatureRequirementDO">
+        <result column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="task_code" property="taskCode" />
+        <result column="project_id" property="projectId" />
+        <result column="iteration_id" property="iterationId" />
+        <result column="title" property="title" />
+        <result column="status" property="status" />
+        <result column="assignee" property="assignee" />
+        <result column="assignee_id" property="assigneeId" />
+        <result column="planned_time" property="plannedTime" />
+        <result column="description" property="description" />
+        <result column="priority" property="priority" />
+        <result column="proposer" property="proposer" />
+        <result column="proposer_id" property="proposerId" />
+        <result column="proposer_department" property="proposerDepartment" />
+        <result column="proposer_department_id" property="proposerDepartmentId" />
+        <result column="related_department" property="relatedDepartment" />
+        <result column="related_department_id" property="relatedDepartmentId" />
+        <result column="beneficiary_department" property="beneficiaryDepartment" />
+        <result column="beneficiary_department_id" property="beneficiaryDepartmentId" />
+        <result column="proposal_date" property="proposalDate" />
+        <result column="confirmation_date" property="confirmationDate" />
+        <result column="milestone" property="milestone" />
+        <result column="solution" property="solution" />
+        <result column="registered_hours" property="registeredHours" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        deleted,
+        creator,
+        create_time,
+        updater,
+        update_time,
+        task_code, project_id, iteration_id, title, status, assignee, assignee_id, planned_time, description, priority, proposer, proposer_id, proposer_department, proposer_department_id, related_department, related_department_id, beneficiary_department, beneficiary_department_id, proposal_date, confirmation_date, milestone, solution, registered_hours
+    </sql>
+
+</mapper>

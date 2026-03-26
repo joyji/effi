@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.rosino</groupId>
+        <artifactId>cm-effi-layer</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>cm-effi-layer-service</artifactId>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>cm-effi-layer-common</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>cm-effi-layer-dal</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>cm-effi-layer-client</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+
+        <!-- Web 相关 -->
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>mit-spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>mit-spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- 业务组件 -->
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>mit-spring-boot-starter-biz-data-permission</artifactId>
+        </dependency>
+
+        <!-- 消息队列相关 -->
+        <dependency>
+            <groupId>com.rosino</groupId>
+            <artifactId>mit-spring-boot-starter-mq</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

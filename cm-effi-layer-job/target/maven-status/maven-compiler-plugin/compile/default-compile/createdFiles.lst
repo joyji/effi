@@ -1,0 +1,10 @@
+com\rosino\cm\effi\layer\job\dept\DeptSyncJob.class
+com\rosino\cm\effi\layer\job\user\UserSyncJob.class
+com\rosino\cm\effi\layer\job\itsm\ItsmRecordSyncJob.class
+com\rosino\cm\effi\layer\job\user\UserPostJob.class
+com\rosino\cm\effi\layer\job\user\UserAbsenceJob.class
+com\rosino\cm\effi\layer\job\user\UserAttendanceJob.class
+com\rosino\cm\effi\layer\job\rules\WorkLoadsRuleJob.class
+com\rosino\cm\effi\layer\job\user\AbsenceSyncJob.class
+com\rosino\cm\effi\layer\job\user\DingDingJob.class
+com\rosino\cm\effi\layer\job\package-info.class

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.rosino.cm.effi.layer.dal.mapper.rosino.CalendarBoardMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.rosino.cm.effi.layer.dal.entity.rosino.CalendarBoardDO">
+        <result column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="board_name" property="boardName" />
+        <result column="display_order" property="displayOrder" />
+        <result column="revision_date" property="revisionDate" />
+        <result column="status" property="status" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        deleted,
+        creator,
+        create_time,
+        updater,
+        update_time,
+        board_name, display_order, revision_date, status, remark
+    </sql>
+
+    <select id="boardProjectConfigList" resultType="com.rosino.cm.effi.layer.common.vo.BoardProjectConfigVO">
+        select
+        tccb.id,
+        tccb.board_name,
+        string_agg(tcbp.project_id::text, ';') as project_ids,
+        string_agg(tcp.project_name, ';') as project_names,
+        tccb.display_order,
+        tccb.revision_date
+        from
+        t_cmel_calendar_board tccb
+        left join t_cmel_board_project tcbp on
+        tccb.id = tcbp.board_id
+        left join t_cmel_project tcp on
+        tcp.id = tcbp.project_id
+        where
+        tccb.deleted = 0 and tcbp.deleted = 0
+        <if test="boardProjectDTO.boardName != null and boardProjectDTO.boardName !=''">
+            AND tccb.board_name like
+            concat('%', #{boardProjectDTO.boardName},'%')
+        </if>
+        <if test="boardProjectDTO.projectName != null and boardProjectDTO.projectName !=''">
+            AND tcp.project_name like
+            concat('%', #{boardProjectDTO.projectName},'%')
+        </if>
+        group by tccb.id, tccb.board_name, tccb.display_order, tccb.revision_date
+        order by tccb.display_order asc
+    </select>
+
+    <select id="selectDashBoardCountList" resultType="com.rosino.cm.effi.layer.common.dto.DashboardCountDTO">
+        select
+            tccb.id as board_id,
+            tccb.board_name,
+            string_agg(tcbp.project_id::text, ';') as project_ids
+        from
+            t_cmel_calendar_board tccb
+                left join t_cmel_board_project tcbp on
+                tccb.id = tcbp.board_id
+                left join t_cmel_project tcp on
+                tcp.id = tcbp.project_id
+        where
+            tccb.deleted = 0 and tcbp.deleted = 0
+        group by tccb.id, tccb.board_name
+        order by tccb.display_order asc
+    </select>
+
+    <select id="selectDashBoardById" resultType="com.rosino.cm.effi.layer.common.dto.DashboardCountDTO">
+        select
+            tccb.id as board_id,
+            tccb.board_name,
+            string_agg(tcbp.project_id::text, ';') as project_ids
+        from
+            t_cmel_calendar_board tccb
+                left join t_cmel_board_project tcbp on
+                tccb.id = tcbp.board_id
+                left join t_cmel_project tcp on
+                tcp.id = tcbp.project_id
+        where
+            tccb.deleted = 0 and tcbp.deleted = 0
+            and tccb.id = #{boardId}
+        group by tccb.id, tccb.board_name
+        order by tccb.display_order asc
+    </select>
+</mapper>
