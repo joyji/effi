@@ -3,6 +3,7 @@ package com.rosino.cm.effi.layer.service.metric;
 import com.rosino.cm.effi.layer.common.dto.metric.MonthlyQuantSyncReqDTO;
 import com.rosino.cm.effi.layer.common.dto.metric.MonthlyScoreSaveReqDTO;
 import com.rosino.cm.effi.layer.common.dto.metric.MonthlyTaskInitiateReqDTO;
+import com.rosino.cm.effi.layer.common.vo.metric.FangyunQuantSyncResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MetricQuantSyncResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MetricTaskPushResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MonthlyAssesseeVO;
@@ -31,6 +32,17 @@ public interface MonthlyScoreTaskService {
 
     /** PC端：同步定性分数到方云 */
     QualitativeSyncResultVO syncQualitativeScoresToFangyun(String scoringMonth);
+
+    /**
+     * PC端：从方云同步定量指标分数回填到内部评分任务
+     * <p>
+     * 依赖字典配置：
+     * <ul>
+     *   <li>FANGYUN_QUANT_SCHEME_MAP：roleType -> 方云 schemeId 的映射，支持多个方案（逗号分隔）</li>
+     *   <li>FANGYUN_INDEX_FIELD_MAP：内部 fieldKey -> 方云 indexId 的映射</li>
+     * </ul>
+     */
+    FangyunQuantSyncResultVO syncFangyunQuantScores(String scoringMonth);
 
     /** H5端：评分人查看自己的待评列表 */
     List<MonthlyAssesseeVO> getAssesseesForScorer(String scorerCode, String scoringMonth);

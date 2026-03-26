@@ -20,7 +20,14 @@ import com.rosino.cm.effi.layer.common.vo.metric.MetricTaskPushResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MonthlyAssesseeVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MonthlyScoreDetailVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MonthlyScoreTaskVO;
+import com.rosino.cm.effi.layer.common.vo.metric.FangyunQuantSyncResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.QualitativeSyncResultVO;
+import com.rosino.cm.effi.layer.dal.entity.fangyun.FyBasicSchemeCalculateDO;
+import com.rosino.cm.effi.layer.dal.entity.fangyun.FyBasicSchemeCalculateDetailDO;
+import com.rosino.cm.effi.layer.dal.entity.fangyun.FyBasicSchemeCalculateIndexDO;
+import com.rosino.cm.effi.layer.dal.mapper.fangyun.FyBasicSchemeCalculateMapper;
+import com.rosino.cm.effi.layer.dal.mapper.fangyun.FyBasicSchemeCalculateDetailMapper;
+import com.rosino.cm.effi.layer.dal.mapper.fangyun.FyBasicSchemeCalculateIndexMapper;
 import com.rosino.cm.effi.layer.dal.entity.rosino.EnumDictDO;
 import com.rosino.cm.effi.layer.dal.entity.rosino.metric.MetricSchemeDO;
 import com.rosino.cm.effi.layer.dal.entity.rosino.metric.MetricSchemeItemDO;
@@ -80,6 +87,18 @@ public class MonthlyScoreTaskServiceImpl implements MonthlyScoreTaskService {
     private static final String DICT_TYPE_MONTHLY_SCORE_CONFIG = "effi_monthly_score_config";
     private static final String CONFIG_KEY_LINK_TEMPLATE = "LINK_TEMPLATE";
     private static final String DEFAULT_LINK_TEMPLATE = "https://h5-cm-effi-stg1.rosino.com/#/pages/monthlyScore/assesseeList?scorerCode={scorerCode}&month={month}";
+
+    /**
+     * 字典类型：角色类型 -> 方云方案ID 映射
+     * dict_code = roleType (如 RD/QA)，dict_value = 方云 schemeId（多个以英文逗号分隔）
+     */
+    private static final String DICT_TYPE_FANGYUN_QUANT_SCHEME_MAP = "FANGYUN_QUANT_SCHEME_MAP";
+
+    /**
+     * 字典类型：内部 fieldKey -> 方云 indexId 映射
+     * dict_code = 内部 fieldKey，dict_value = 方云 indexId
+     */
+    private static final String DICT_TYPE_FANGYUN_INDEX_FIELD_MAP = "FANGYUN_INDEX_FIELD_MAP";
     private final Map<String, ReentrantLock> syncLocks = new ConcurrentHashMap<>();
 
     /** fieldKey -> FySubjectiveScoreDO setter 映射（编译时安全，显式映射） */
@@ -117,6 +136,12 @@ public class MonthlyScoreTaskServiceImpl implements MonthlyScoreTaskService {
     private DictDataApi dictDataApi;
     @Autowired
     private FySubjectiveScoreMapper fySubjectiveScoreMapper;
+    @Autowired
+    private FyBasicSchemeCalculateMapper fyBasicSchemeCalculateMapper;
+    @Autowired
+    private FyBasicSchemeCalculateDetailMapper fyBasicSchemeCalculateDetailMapper;
+    @Autowired
+    private FyBasicSchemeCalculateIndexMapper fyBasicSchemeCalculateIndexMapper;
 
 
     // ==================== PC 端方法 ====================
@@ -690,6 +715,159 @@ public class MonthlyScoreTaskServiceImpl implements MonthlyScoreTaskService {
     }
 
     // ==================== 方云同步 ====================
+
+    @Override
+    public FangyunQuantSyncResultVO syncFangyunQuantScores(String scoringMonth) {
+        // 1. 将 scoringMonth（如 2026-02）转换为方云 timeCycle 格式（如 202602）
+        String timeCycle = scoringMonth.replace("-", "");
+
+        // 2. 从字典读取 roleType -> schemeId(s) 映射
+        //    dict_code = roleType，dict_value = 方云 schemeId（多个以英文逗号分隔）
+        Map<String, String> schemeMapConfig = enumDictMapper.selectList(
+                        new LambdaQueryWrapper<EnumDictDO>()
+                                .eq(EnumDictDO::getDictType, DICT_TYPE_FANGYUN_QUANT_SCHEME_MAP)
+                                .eq(EnumDictDO::getDeleted, 0))
+                .stream()
+                .collect(Collectors.toMap(EnumDictDO::getDictCode, EnumDictDO::getDictValue, (a, b) -> b));
+
+        // 3. 从字典读取 fieldKey -> indexId 映射
+        //    dict_code = 内部 fieldKey，dict_value = 方云 indexId
+        Map<String, String> indexFieldConfig = enumDictMapper.selectList(
+                        new LambdaQueryWrapper<EnumDictDO>()
+                                .eq(EnumDictDO::getDictType, DICT_TYPE_FANGYUN_INDEX_FIELD_MAP)
+                                .eq(EnumDictDO::getDeleted, 0))
+                .stream()
+                .collect(Collectors.toMap(EnumDictDO::getDictCode, EnumDictDO::getDictValue, (a, b) -> b));
+
+        FangyunQuantSyncResultVO result = new FangyunQuantSyncResultVO();
+
+        if (schemeMapConfig.isEmpty()) {
+            log.warn("[syncFangyunQuantScores] 字典 {} 无配置，跳过同步", DICT_TYPE_FANGYUN_QUANT_SCHEME_MAP);
+            result.getFailDetails().add("字典 " + DICT_TYPE_FANGYUN_QUANT_SCHEME_MAP + " 无配置，跳过同步");
+            return result;
+        }
+        if (indexFieldConfig.isEmpty()) {
+            log.warn("[syncFangyunQuantScores] 字典 {} 无配置，跳过同步", DICT_TYPE_FANGYUN_INDEX_FIELD_MAP);
+            result.getFailDetails().add("字典 " + DICT_TYPE_FANGYUN_INDEX_FIELD_MAP + " 无配置，跳过同步");
+            return result;
+        }
+
+        // 4. 查询当月所有评分任务
+        List<MonthlyScoreTaskDO> tasks = monthlyScoreTaskMapper.selectByMonth(scoringMonth);
+        if (tasks.isEmpty()) {
+            log.info("[syncFangyunQuantScores] 月份 {} 无评分任务", scoringMonth);
+            return result;
+        }
+        result.setTotal(tasks.size());
+
+        // 5. 预先按 schemeId 加载方云计算记录（避免重复查询）
+        //    key = schemeId，value = 方云计算记录
+        Map<String, FyBasicSchemeCalculateDO> calculateCache = new HashMap<>();
+
+        for (MonthlyScoreTaskDO task : tasks) {
+            try {
+                String roleType = task.getRoleType();
+                String schemeIdsStr = schemeMapConfig.get(roleType);
+                if (schemeIdsStr == null || schemeIdsStr.isBlank()) {
+                    log.info("[syncFangyunQuantScores] 角色 {} 无方云方案映射，跳过 taskId={}", roleType, task.getId());
+                    result.setSkip(result.getSkip() + 1);
+                    result.getFailDetails().add(task.getAssesseeName() + "(" + task.getAssesseeCode() + "): 角色 " + roleType + " 无方云方案映射配置");
+                    continue;
+                }
+
+                // 6. 支持多方案：对每个配置的 schemeId 尝试查找员工计算明细
+                String[] schemeIds = schemeIdsStr.split(",");
+                boolean hitAny = false;
+                for (String schemeId : schemeIds) {
+                    schemeId = schemeId.trim();
+                    if (schemeId.isEmpty()) {
+                        continue;
+                    }
+
+                    FyBasicSchemeCalculateDO calculate = calculateCache.computeIfAbsent(schemeId, sid ->
+                            fyBasicSchemeCalculateMapper.selectLatestBySchemeAndMonth(sid, timeCycle));
+                    if (calculate == null) {
+                        log.info("[syncFangyunQuantScores] 方案 {} 月份 {} 无已完成计算记录，跳过", schemeId, timeCycle);
+                        continue;
+                    }
+
+                    // 7. 在该计算记录下查找该员工的明细（data_id 对应内部 assesseeCode）
+                    FyBasicSchemeCalculateDetailDO detail = fyBasicSchemeCalculateDetailMapper
+                            .selectByCalculateIdAndDataId(calculate.getId(), task.getAssesseeCode());
+                    if (detail == null) {
+                        log.info("[syncFangyunQuantScores] 方案={} 计算记录={} 未找到员工={} 的明细",
+                                schemeId, calculate.getId(), task.getAssesseeCode());
+                        continue;
+                    }
+
+                    // 8. 查询该明细下所有指标得分，构建 indexId -> score 映射
+                    List<FyBasicSchemeCalculateIndexDO> indexScores =
+                            fyBasicSchemeCalculateIndexMapper.selectByCalculateDetailId(detail.getId());
+                    Map<String, java.math.BigDecimal> indexScoreMap = indexScores.stream()
+                            .collect(Collectors.toMap(
+                                    FyBasicSchemeCalculateIndexDO::getIndexId,
+                                    FyBasicSchemeCalculateIndexDO::getIndexNormalizationScore,
+                                    (a, b) -> a));
+
+                    // 9. 获取该任务的定量指标列表
+                    List<MetricSchemeItemDO> quantItems = metricSchemeItemMapper.selectList(
+                            new LambdaQueryWrapper<MetricSchemeItemDO>()
+                                    .eq(MetricSchemeItemDO::getSchemeId, task.getSchemeId())
+                                    .eq(MetricSchemeItemDO::getMetricType, TYPE_QUANTITATIVE)
+                                    .orderByAsc(MetricSchemeItemDO::getDisplayOrder));
+
+                    if (quantItems.isEmpty()) {
+                        log.info("[syncFangyunQuantScores] 内部方案 {} 无定量指标配置，跳过 taskId={}",
+                                task.getSchemeId(), task.getId());
+                        break;
+                    }
+
+                    // 10. 遍历每个定量指标，通过 fieldKey -> indexId 映射取得方云得分并回填
+                    for (MetricSchemeItemDO item : quantItems) {
+                        String fieldKey = item.getFieldKey();
+                        if (fieldKey == null || fieldKey.isBlank()) {
+                            log.warn("[syncFangyunQuantScores] 指标 {} 无 fieldKey，跳过", item.getCode());
+                            result.setMiss(result.getMiss() + 1);
+                            continue;
+                        }
+
+                        String indexId = indexFieldConfig.get(fieldKey);
+                        if (indexId == null || indexId.isBlank()) {
+                            log.warn("[syncFangyunQuantScores] fieldKey={} 无方云 indexId 映射，跳过", fieldKey);
+                            result.setMiss(result.getMiss() + 1);
+                            continue;
+                        }
+
+                        java.math.BigDecimal score = indexScoreMap.get(indexId);
+                        upsertQuantScore(task.getId(), task.getSchemeId(), item, score);
+
+                        if (score != null) {
+                            result.setSuccess(result.getSuccess() + 1);
+                        } else {
+                            log.info("[syncFangyunQuantScores] 方云无指标 indexId={} 的得分，taskId={}", indexId, task.getId());
+                            result.setMiss(result.getMiss() + 1);
+                        }
+                    }
+                    hitAny = true;
+                    break; // 找到第一个匹配的方案后不再继续
+                }
+
+                if (!hitAny) {
+                    result.setSkip(result.getSkip() + 1);
+                    result.getFailDetails().add(task.getAssesseeName() + "(" + task.getAssesseeCode() + "): 方云所有配置方案均未命中");
+                }
+            } catch (Exception ex) {
+                log.error("[syncFangyunQuantScores] 回填失败 taskId={}, assesseeCode={}",
+                        task.getId(), task.getAssesseeCode(), ex);
+                result.setFail(result.getFail() + 1);
+                result.getFailDetails().add(task.getAssesseeName() + "(" + task.getAssesseeCode() + "): " + ex.getMessage());
+            }
+        }
+
+        log.info("[syncFangyunQuantScores] 完成 month={}, total={}, success={}, miss={}, skip={}, fail={}",
+                scoringMonth, result.getTotal(), result.getSuccess(), result.getMiss(), result.getSkip(), result.getFail());
+        return result;
+    }
 
     @Override
     public QualitativeSyncResultVO syncQualitativeScoresToFangyun(String scoringMonth) {

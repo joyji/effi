@@ -3,6 +3,7 @@ package com.rosino.cm.effi.layer.controller.admin.metric;
 import com.rosino.biz.mit.framework.common.pojo.CommonResult;
 import com.rosino.cm.effi.layer.common.dto.metric.MonthlyQuantSyncReqDTO;
 import com.rosino.cm.effi.layer.common.dto.metric.MonthlyTaskInitiateReqDTO;
+import com.rosino.cm.effi.layer.common.vo.metric.FangyunQuantSyncResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MetricQuantSyncResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MetricTaskPushResultVO;
 import com.rosino.cm.effi.layer.common.vo.metric.MonthlyScoreDetailVO;
@@ -80,5 +81,13 @@ public class MonthlyScoreTaskController {
     @PermitAll
     public CommonResult<QualitativeSyncResultVO> syncQualitative(@RequestBody @Valid MonthlyQuantSyncReqDTO reqDTO) {
         return success(monthlyScoreTaskService.syncQualitativeScoresToFangyun(reqDTO.getScoringMonth()));
+    }
+
+    @Operation(summary = "从方云同步月度定量指标分数（回填到内部评分任务）",
+            description = "依赖字典配置：FANGYUN_QUANT_SCHEME_MAP（roleType -> 方云schemeId）和 FANGYUN_INDEX_FIELD_MAP（fieldKey -> 方云indexId）")
+    @PostMapping("/sync-fangyun-quant")
+    @PermitAll
+    public CommonResult<FangyunQuantSyncResultVO> syncFangyunQuant(@RequestBody @Valid MonthlyQuantSyncReqDTO reqDTO) {
+        return success(monthlyScoreTaskService.syncFangyunQuantScores(reqDTO.getScoringMonth()));
     }
 }
